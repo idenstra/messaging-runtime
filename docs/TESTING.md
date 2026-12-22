@@ -1,8 +1,9 @@
 # Testing
 
-`messaging-runtime` keeps four proof layers distinct:
+`messaging-runtime` keeps these proof layers distinct:
 
 - the default deterministic harness;
+- the packed Nest consumer compatibility lane;
 - the optional LocalStack-backed end-to-end lane;
 - the optional OTEL/SigNoz observability backend lane;
 - the optional live AWS smoke lane.
@@ -23,6 +24,20 @@ Those commands must stay deterministic:
 - no Docker boot
 - no LocalStack dependency
 - no live AWS dependency
+
+## Packed Nest consumer compatibility
+
+Run `npm run e2e:nest` after `npm ci`. CI runs this gate on Node 24 and 26. It uses npm registry
+dependencies but no Docker or cloud credentials. The runner builds and packs once, installs the tarball
+with strict peers and engines in independent temporary projects, and compiles with declaration checks enabled.
+
+Coverage includes the Nest 11 and 12 floors and recent stable patch versions, real application-context
+provider wiring, worker startup, message handling and settlement, startup failure, shutdown, and logger
+behavior. A peer-free project verifies that core and root remain independent of optional dependencies.
+
+Use `npm run e2e:nest -- --exploratory` to also check Nest 9 and 10. That mode checks for an ordinary
+strict install rejection and separately probes runtime behavior without pretending the peer is supported.
+The older versions are not a CI promise. Keep the supported patch probes current during dependency refreshes.
 
 ## Optional LocalStack lane
 

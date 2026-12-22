@@ -10,6 +10,11 @@ Format rules:
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-21
+
+- Add NestJS 12.0.1+ compatibility within major 12 while preserving NestJS 11 and Node.js 24+.
+- Refresh the SNS/SQS SDK and remediate development dependency advisories without changing the package exports or queue semantics.
+
 ## [1.0.0] - 2026-08-06
 
 Initial public release.

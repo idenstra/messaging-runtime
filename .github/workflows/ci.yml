@@ -67,3 +67,27 @@ jobs:
 
       - name: Run verify-fast
         run: HARNESS_STRICT=1 make verify-fast
+
+  nest-compatibility:
+    name: Nest compatibility (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ['24', '26']
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts --engine-strict --strict-peer-deps
+
+      - name: Prove supported Nest consumers
+        run: npm run e2e:nest
