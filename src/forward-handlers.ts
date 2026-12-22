@@ -26,12 +26,10 @@ export type TopicForwardMessageAttributeBuilder<TPayload> = (
 ) => SnsMessageAttributes | undefined | Promise<SnsMessageAttributes | undefined>;
 
 export type QueueForwardValueBuilder<TPayload, TValue> =
-  | TValue
-  | ((context: QueueForwardHandlerContext<TPayload>) => TValue | Promise<TValue>);
+  TValue | ((context: QueueForwardHandlerContext<TPayload>) => TValue | Promise<TValue>);
 
 export type TopicForwardValueBuilder<TPayload, TValue> =
-  | TValue
-  | ((context: TopicForwardHandlerContext<TPayload>) => TValue | Promise<TValue>);
+  TValue | ((context: TopicForwardHandlerContext<TPayload>) => TValue | Promise<TValue>);
 
 export interface SqsForwardToQueueBaseOptions<TPayload> {
   publisher: SqsPublisher;

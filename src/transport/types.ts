@@ -58,9 +58,7 @@ export interface SnsUnsubscribeConfirmationEnvelope extends SnsEnvelopeBase {
 }
 
 export type SnsEnvelope =
-  | SnsNotificationEnvelope
-  | SnsSubscriptionConfirmationEnvelope
-  | SnsUnsubscribeConfirmationEnvelope;
+  SnsNotificationEnvelope | SnsSubscriptionConfirmationEnvelope | SnsUnsubscribeConfirmationEnvelope;
 
 export interface DecodedSnsNotificationJson<TPayload> {
   envelope: SnsNotificationEnvelope;
