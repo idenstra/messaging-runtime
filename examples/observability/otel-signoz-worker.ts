@@ -16,7 +16,7 @@ import { CompositePropagator, W3CBaggagePropagator, W3CTraceContextPropagator } 
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { MeterProvider, PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
-import { BasicTracerProvider, BatchSpanProcessor } from '@opentelemetry/sdk-trace-base';
+import { BatchSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace';
 
 type JobMessage = { jobId: string };
 
@@ -31,7 +31,7 @@ async function main(): Promise<void> {
   const meter = meterProvider.getMeter('messaging-runtime-example');
 
   const traceExporter = new OTLPTraceExporter({ url: `${otlpBaseUrl}/v1/traces` });
-  const tracerProvider = new BasicTracerProvider({ spanProcessors: [new BatchSpanProcessor(traceExporter)] });
+  const tracerProvider = new TracerProvider({ spanProcessors: [new BatchSpanProcessor({ exporter: traceExporter })] });
   const tracer = tracerProvider.getTracer('messaging-runtime-example');
 
   const propagator = new CompositePropagator({
@@ -71,7 +71,15 @@ async function main(): Promise<void> {
     ],
   });
 
-  await runSqsWorkerServiceUntilSignal(host);
+  try {
+    await runSqsWorkerServiceUntilSignal(host);
+  } finally {
+    try {
+      await tracerProvider.shutdown();
+    } finally {
+      await meterProvider.shutdown();
+    }
+  }
 }
 
 void main().catch((error: unknown) => {

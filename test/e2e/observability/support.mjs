@@ -4,7 +4,7 @@ import { CompositePropagator, W3CBaggagePropagator, W3CTraceContextPropagator } 
 import { OTLPMetricExporter } from '@opentelemetry/exporter-metrics-otlp-http';
 import { OTLPTraceExporter } from '@opentelemetry/exporter-trace-otlp-http';
 import { MeterProvider, PeriodicExportingMetricReader } from '@opentelemetry/sdk-metrics';
-import { BasicTracerProvider, SimpleSpanProcessor } from '@opentelemetry/sdk-trace-base';
+import { BatchSpanProcessor, SimpleSpanProcessor, TracerProvider } from '@opentelemetry/sdk-trace';
 import * as runtime from '../../../dist/index.js';
 import * as observability from '../../../dist/observability/index.js';
 import { clickhouseQuery, signozOtlpHttpPort, sleep } from '../../../scripts/e2e/observability/shared.mjs';
@@ -48,16 +48,20 @@ export function createParentTraceContext() {
   return { parentContext, traceId, spanId };
 }
 
-export function createTelemetryProviders() {
+export function createTelemetryProviders({ flushOnShutdownOnly = false } = {}) {
+  const deferredExportIntervalMs = 120_000;
   const metricExporter = new OTLPMetricExporter({ url: `${OTLP_HTTP_BASE_URL}/v1/metrics` });
   const metricReader = new PeriodicExportingMetricReader({
     exporter: metricExporter,
-    exportIntervalMillis: 1_000,
+    exportIntervalMillis: flushOnShutdownOnly ? deferredExportIntervalMs : 1_000,
     exportTimeoutMillis: 1_000,
   });
   const meterProvider = new MeterProvider({ readers: [metricReader] });
   const traceExporter = new OTLPTraceExporter({ url: `${OTLP_HTTP_BASE_URL}/v1/traces` });
-  const tracerProvider = new BasicTracerProvider({ spanProcessors: [new SimpleSpanProcessor(traceExporter)] });
+  const spanProcessor = flushOnShutdownOnly
+    ? new BatchSpanProcessor({ exporter: traceExporter, scheduledDelayMillis: deferredExportIntervalMs })
+    : new SimpleSpanProcessor({ exporter: traceExporter });
+  const tracerProvider = new TracerProvider({ spanProcessors: [spanProcessor] });
 
   return {
     meter: meterProvider.getMeter(OBSERVABILITY_METER_NAME),
@@ -69,8 +73,11 @@ export function createTelemetryProviders() {
       await sleep(1_500);
     },
     async shutdown() {
-      await tracerProvider.shutdown();
-      await meterProvider.shutdown();
+      try {
+        await tracerProvider.shutdown();
+      } finally {
+        await meterProvider.shutdown();
+      }
     },
   };
 }

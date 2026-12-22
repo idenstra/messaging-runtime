@@ -196,6 +196,11 @@ Non-raw SNS -> SQS propagation is intentionally out of scope in this slice.
 
 SigNoz should be treated as an OTLP backend, not as a runtime-specific adapter.
 
+The runtime uses the consumer-owned OpenTelemetry API, not a bundled SDK. This repository's example
+and backend proof use API 1.10 with the SDK 3 and 0.303 exporter families. Consumers staying on SDK 2
+can keep API 1.9. See the [SDK 3 migration guide](https://github.com/open-telemetry/opentelemetry-js/blob/main/doc/3.x/migration-guide.md)
+before changing the application SDK and exporters.
+
 Typical self-hosted OTLP endpoints are:
 - gRPC: `http://<signoz-host>:4317`
 - HTTP: `http://<signoz-host>:4318`
