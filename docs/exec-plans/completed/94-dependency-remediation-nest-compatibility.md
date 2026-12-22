@@ -2,7 +2,7 @@
 
 ## Context and scope
 
-[Issue #94](https://github.com/idenstra/messaging-runtime/issues/94) consolidates Dependabot #92 and #93 from main at `98a46da`. Keep the existing public import surface, Node baseline, optional peers, and queue semantics. Coordinate with #69 and [CDP #328](https://github.com/idenstra/CDP/issues/328) without closing either.
+[Issue #94](https://github.com/idenstra/messaging-runtime/issues/94) consolidates Dependabot #92 and #93 from main at `98a46da`. Keep the existing public import surface, Node baseline, optional peers, and queue semantics. This work contributes Nest compatibility proof to #69 without closing that broader issue.
 
 ## Decisions and acceptance
 
