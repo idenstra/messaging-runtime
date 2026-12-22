@@ -11,6 +11,7 @@ import {
   signozUiPort,
   waitForClickhouseWritable,
   waitForLocalstack,
+  waitForOtlpHttp,
   waitForSignozUi,
   waitForTcpPort,
 } from './shared.mjs';
@@ -44,7 +45,7 @@ async function main() {
     console.log('[messaging-runtime observability] waiting for SigNoz health');
     await waitForSignozUi();
     await waitForTcpPort(signozOtlpGrpcPort, { label: `otlp-grpc:${signozOtlpGrpcPort}` });
-    await waitForTcpPort(signozOtlpHttpPort, { label: `otlp-http:${signozOtlpHttpPort}` });
+    await waitForOtlpHttp();
     await waitForClickhouseWritable();
 
     console.log('[messaging-runtime observability] waiting for LocalStack health');
