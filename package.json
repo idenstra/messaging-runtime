@@ -1,6 +1,6 @@
 {
   "name": "@idenstra/messaging-runtime",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "TypeScript AWS SNS/SQS worker runtime, publishers, queue ops, DLQ redrive, and OpenTelemetry helpers for Node.js services",
   "keywords": [
     "aws",
@@ -46,6 +46,7 @@
     "e2e:aws-smoke:ci": "node scripts/e2e/aws-smoke/run.mjs --ci",
     "e2e:localstack": "node scripts/e2e/localstack/run.mjs",
     "e2e:localstack:ci": "node scripts/e2e/localstack/run.mjs --ci",
+    "e2e:nest": "node scripts/e2e/nest/run.mjs",
     "e2e:observability": "node scripts/e2e/observability/run.mjs",
     "e2e:observability:ci": "node scripts/e2e/observability/run.mjs --ci",
     "public-surface:report": "node scripts/public-surface/run-interface-reports.mjs --write",
@@ -56,7 +57,7 @@
     "test": "tsx --test test/*.test.ts test/**/*.test.ts"
   },
   "dependencies": { "@aws-sdk/client-sns": "^3.1195.0", "@aws-sdk/client-sqs": "^3.1195.0" },
-  "peerDependencies": { "@nestjs/common": "^11.0.0", "@opentelemetry/api": "^1.9.0" },
+  "peerDependencies": { "@nestjs/common": "^11.0.0 || ^12.0.1", "@opentelemetry/api": "^1.9.0" },
   "peerDependenciesMeta": { "@nestjs/common": { "optional": true }, "@opentelemetry/api": { "optional": true } },
   "devDependencies": {
     "@microsoft/api-extractor": "^7.61.2",

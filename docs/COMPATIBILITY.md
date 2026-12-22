@@ -29,10 +29,18 @@ Supported consumer-facing AWS adapters are `AwsSqsAdapter` and `AwsSnsAdapter`.
 
 Optional peers remain consumer-owned:
 
-- `@nestjs/common` for `@idenstra/messaging-runtime/nest`
+- `@nestjs/common` for `@idenstra/messaging-runtime/nest`: version 11, or 12.0.1 and later within major 12
 - `@opentelemetry/api` plus consumer-selected SDK and exporter packages for `@idenstra/messaging-runtime/observability`
 
 Deep imports into `dist/`, internal source files, or undocumented package structure are unsupported.
+
+For a Nest application, keep `@nestjs/common` and `@nestjs/core` on the same version. The adapter
+only uses Nest types and lifecycle hooks; framework-free consumers can install the package and
+load its root and core entrypoints without Nest or OpenTelemetry. The observability entrypoint
+requires a consumer-provided `@opentelemetry/api`.
+
+Nest 9 and 10 are outside the published peer range and are not supported. See [Testing](TESTING.md)
+for the difference between experimental runtime observations and supported consumer installs.
 
 ## Contract boundaries
 
