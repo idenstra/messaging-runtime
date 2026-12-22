@@ -98,7 +98,8 @@ jobs:
 
       - name: Configure GitHub Packages auth for release validation
         run: |
-          npm config set @idenstra:registry https://npm.pkg.github.com
+          # The promotion tag may contain a validator that only passes --registry.
+          # Do not add a scope mapping here: it would redirect its npmjs lookup.
           npm config set //npm.pkg.github.com/:_authToken "$NODE_AUTH_TOKEN"
 
       - name: Install dependencies
