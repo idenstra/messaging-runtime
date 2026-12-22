@@ -96,7 +96,9 @@ test('each npm version query reaches its requested registry despite a conflictin
     requests.push(request.url);
     response.setHeader('Content-Type', 'application/json');
     if (request.url.startsWith('/staging/')) {
-      response.end(JSON.stringify({ name: packageName, versions: { '0.1.0': { name: packageName, version: '0.1.0' } } }));
+      response.end(
+        JSON.stringify({ name: packageName, versions: { '0.1.0': { name: packageName, version: '0.1.0' } } }),
+      );
     } else {
       response.writeHead(404).end(JSON.stringify({ error: 'Not found' }));
     }
