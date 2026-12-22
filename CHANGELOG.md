@@ -14,6 +14,7 @@ Format rules:
 
 - Add NestJS 12.0.1+ compatibility within major 12 while preserving NestJS 11 and Node.js 24+.
 - Refresh the SNS/SQS SDK and remediate development dependency advisories without changing the package exports or queue semantics.
+- Update observability examples and verification to OpenTelemetry SDK 3. The library still accepts OpenTelemetry API 1.9 and 1.10.
 
 ## [1.0.0] - 2026-08-06
 

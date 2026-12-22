@@ -20,11 +20,11 @@ import {
   waitForTraceRows,
 } from './support.mjs';
 
-test('direct SQS success flow exports metrics and consumer spans', async () => {
+test('direct SQS success flushes buffered metrics and consumer spans at shutdown', { timeout: 90_000 }, async () => {
   const caseId = createCaseId('direct-success');
   const { sqs } = await createInfrastructure();
   const queue = await createStandardQueueFixture(sqs, 'direct-success');
-  const telemetry = createTelemetryProviders();
+  const telemetry = createTelemetryProviders({ flushOnShutdownOnly: true });
   const adapter = new runtime.AwsSqsAdapter(sqs);
   const host = createInstrumentedHost({
     client: adapter,
@@ -37,16 +37,15 @@ test('direct SQS success flow exports metrics and consumer spans', async () => {
   try {
     await sendQueueJsonMessage(sqs, queue.url, { jobId: 'job-success' });
     await host.runUntilIdle({ idleEmptyReceiveWaves: 1 });
-    await telemetry.flush();
-
-    await waitForMetricSeries('messaging_runtime.messages_received_total', caseId);
-    await waitForMetricSeries('messaging_runtime.handler_started_total', caseId);
-    await waitForMetricSeries('messaging_runtime.handler_success_total', caseId);
-    await waitForMetricSeries('messaging_runtime.message_delete_total', caseId);
-    await waitForTraceRows(caseId, { extraConditions: ["name = 'sqs.worker direct-success'"] });
   } finally {
-    await flushAndShutdownTelemetry(telemetry);
+    await telemetry.shutdown();
   }
+
+  await waitForMetricSeries('messaging_runtime.messages_received_total', caseId);
+  await waitForMetricSeries('messaging_runtime.handler_started_total', caseId);
+  await waitForMetricSeries('messaging_runtime.handler_success_total', caseId);
+  await waitForMetricSeries('messaging_runtime.message_delete_total', caseId);
+  await waitForTraceRows(caseId, { extraConditions: ["name = 'sqs.worker direct-success'"] });
 });
 
 test('snapshot-derived gauges export route count, in-flight, buffered, and state metrics', async () => {

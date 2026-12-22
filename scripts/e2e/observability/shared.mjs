@@ -90,6 +90,26 @@ export async function waitForTcpPort(port, { host = '127.0.0.1', timeoutMs = 90_
   );
 }
 
+export async function waitForOtlpHttp(timeoutMs = 180_000) {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    try {
+      const response = await fetch(`http://127.0.0.1:${signozOtlpHttpPort}/v1/metrics`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}',
+        signal: AbortSignal.timeout(2_000),
+      });
+      await response.arrayBuffer();
+      if (response.ok) return;
+    } catch {
+      // A published Docker port can accept TCP before the OTLP receiver is ready.
+    }
+    await sleep(1_000);
+  }
+  throw new Error(`SigNoz OTLP/HTTP did not accept an export on port ${signozOtlpHttpPort} within ${timeoutMs}ms.`);
+}
+
 export async function waitForClickhouseWritable(timeoutMs = 180_000) {
   const deadline = Date.now() + timeoutMs;
   let lastValue = 'unknown';

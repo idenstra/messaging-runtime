@@ -9,6 +9,7 @@ import { run, runCapture } from '../shared/common.mjs';
 const packageName = '@idenstra/messaging-runtime';
 const supported = ['11.0.0', '11.2.14', '12.0.1', '12.7.4'];
 const exploratory = ['9.4.3', '10.4.22'];
+const telemetryApiVersions = ['1.9.1', '1.10.0'];
 const npmInstall = [
   'install',
   '--ignore-scripts',
@@ -68,7 +69,6 @@ function checkSupported(root, version, tarball) {
   const cwd = prepareFixture(root, `nest-${version}`, {
     ...nestDependencies(version),
     [packageName]: tarball,
-    '@opentelemetry/api': '1.9.1',
     '@types/node': '24.13.2',
     typescript: version.startsWith('12.') ? '6.0.3' : '5.9.3',
   });
@@ -83,8 +83,7 @@ function checkSupported(root, version, tarball) {
     }
     const { createRequire } = require('node:module');
     const fromAdapter = createRequire(require.resolve('${packageName}/nest'));
-    assert.equal(fromAdapter.resolve('@nestjs/common'), require.resolve('@nestjs/common'));
-    assert.ok(Object.keys(require('${packageName}/observability')).length);`,
+    assert.equal(fromAdapter.resolve('@nestjs/common'), require.resolve('@nestjs/common'));`,
   ]);
   copyFileSync(new URL('../../../test/e2e/nest/consumer.ts', import.meta.url), path.join(cwd, 'consumer.ts'));
   writeFileSync(
@@ -107,6 +106,28 @@ function checkSupported(root, version, tarball) {
   runNode(cwd, ['--test', 'build/consumer.js']);
   console.log(`[nest] supported ${version}: tarball, strict peers, declarations and worker lifecycle passed`);
   return path.join(cwd, 'build/consumer.js');
+}
+
+function checkTelemetryConsumers(root, version, tarball) {
+  const cwd = prepareFixture(root, `telemetry-${version}`, {
+    [packageName]: tarball,
+    '@opentelemetry/api': version,
+    '@types/node': '24.13.2',
+    typescript: '5.9.3',
+  });
+  installFixture(cwd);
+  copyFileSync(new URL('../../../test/e2e/nest/telemetry-consumer.ts', import.meta.url), path.join(cwd, 'consumer.ts'));
+  runNode(cwd, [
+    'node_modules/typescript/bin/tsc',
+    '--target',
+    'ES2022',
+    '--module',
+    'Node20',
+    '--strict',
+    'consumer.ts',
+  ]);
+  runNode(cwd, ['--test', 'consumer.js']);
+  console.log(`[observability] packed consumer with API ${version}: declarations, propagation and helpers passed`);
 }
 
 function checkExploratory(root, version, tarball, peerless, compiledConsumer) {
@@ -140,6 +161,9 @@ try {
   const tarball = `file:${path.join(root, packed.filename)}`;
   console.log(`[nest] Node ${process.version}; package ${packed.version}; one tarball for all consumers`);
   const peerless = checkOptionalPeers(root, tarball);
+  for (const version of telemetryApiVersions) {
+    checkTelemetryConsumers(root, version, tarball);
+  }
   let compiledConsumer;
   for (const version of supported) {
     const compiled = checkSupported(root, version, tarball);
