@@ -39,6 +39,9 @@ only uses Nest types and lifecycle hooks; framework-free consumers can install t
 load its root and core entrypoints without Nest or OpenTelemetry. The observability entrypoint
 requires a consumer-provided `@opentelemetry/api`.
 
+Nest 12 consumers using CommonJS should use a TypeScript Node mode that models modern Node
+loading of ESM (the compatibility fixture uses `module: "Node20"`), not the older `Node16` mode.
+
 Nest 9 and 10 are outside the published peer range and are not supported. See [Testing](TESTING.md)
 for the difference between experimental runtime observations and supported consumer installs.
 

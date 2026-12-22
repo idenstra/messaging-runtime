@@ -76,8 +76,11 @@ function checkSupported(root, version, tarball) {
   runNode(cwd, [
     '-e',
     `const assert = require('node:assert/strict');
-    assert.equal(require('@nestjs/common/package.json').version, ${JSON.stringify(version)});
-    assert.equal(require('@nestjs/core/package.json').version, ${JSON.stringify(version)});
+    const { readFileSync } = require('node:fs');
+    for (const name of ['common', 'core']) {
+      const manifest = JSON.parse(readFileSync('./node_modules/@nestjs/' + name + '/package.json', 'utf8'));
+      assert.equal(manifest.version, ${JSON.stringify(version)});
+    }
     const { createRequire } = require('node:module');
     const fromAdapter = createRequire(require.resolve('${packageName}/nest'));
     assert.equal(fromAdapter.resolve('@nestjs/common'), require.resolve('@nestjs/common'));
@@ -90,7 +93,7 @@ function checkSupported(root, version, tarball) {
       compilerOptions: {
         target: 'ES2022',
         lib: ['ESNext'],
-        module: 'Node16',
+        module: 'Node20',
         experimentalDecorators: true,
         strict: true,
         esModuleInterop: true,
