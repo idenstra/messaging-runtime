@@ -125,9 +125,13 @@ function defaultHeadMatchesTag({ tagName, repoRoot }) {
   }
 }
 
-function defaultPublishedVersionExists({ packageName, version, registry, repoRoot }) {
+export function defaultPublishedVersionExists({ packageName, version, registry, repoRoot }) {
+  const scope = packageName.startsWith('@') ? packageName.split('/')[0] : null;
+  const registryArgs = ['--registry', registry];
+  // npm favors a scoped registry over the default registry, even with --registry.
+  if (scope) registryArgs.push(`--${scope}:registry=${registry}`);
   try {
-    execFileSync('npm', ['view', `${packageName}@${version}`, 'version', '--registry', registry, '--json'], {
+    execFileSync('npm', ['view', `${packageName}@${version}`, 'version', ...registryArgs, '--json'], {
       cwd: repoRoot,
       stdio: ['ignore', 'pipe', 'pipe'],
       env: process.env,

@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
+import { createServer } from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
+import { promisify } from 'node:util';
 import {
   getChangelogSectionForVersion,
   getReleaseNotesMarkdown,
@@ -10,6 +13,8 @@ import {
   parseChangelogSections,
   validateReleaseState,
 } from './validate-release-state.mjs';
+
+const execFileAsync = promisify(execFile);
 
 function createTempRepo() {
   return fs.mkdtempSync(path.join(os.tmpdir(), 'messaging-runtime-release-state-'));
@@ -80,6 +85,51 @@ test('normalizePromotionRef accepts semver values and v-prefixed tags', () => {
     version: '0.1.0',
     tagName: 'v0.1.0',
   });
+});
+
+test('each npm version query reaches its requested registry despite a conflicting project scope mapping', async (t) => {
+  const repoRoot = createTempRepo();
+  t.after(() => fs.rmSync(repoRoot, { recursive: true, force: true }));
+  const packageName = '@idenstra/messaging-runtime';
+  const requests = [];
+  const registry = createServer((request, response) => {
+    requests.push(request.url);
+    response.setHeader('Content-Type', 'application/json');
+    if (request.url.startsWith('/staging/')) {
+      response.end(JSON.stringify({ name: packageName, versions: { '0.1.0': { name: packageName, version: '0.1.0' } } }));
+    } else {
+      response.writeHead(404).end(JSON.stringify({ error: 'Not found' }));
+    }
+  });
+  await new Promise((resolve) => registry.listen(0, '127.0.0.1', resolve));
+  t.after(() => registry.close());
+  const base = `http://127.0.0.1:${registry.address().port}`;
+  writeFile(repoRoot, '.npmrc', `@idenstra:registry=${base}/staging/\ncache=${path.join(repoRoot, 'cache')}\n`);
+
+  // Use a subprocess so the synchronous npm client does not block the fake registry.
+  const validator = new URL('./validate-release-state.mjs', import.meta.url).href;
+  const { stdout } = await execFileAsync(
+    process.execPath,
+    [
+      '--input-type=module',
+      '--eval',
+      `import { defaultPublishedVersionExists } from ${JSON.stringify(validator)};
+       const query = (registry) => defaultPublishedVersionExists({
+         packageName: ${JSON.stringify(packageName)}, version: '0.1.0', registry, repoRoot: process.cwd()
+       });
+       console.log(JSON.stringify([query(${JSON.stringify(`${base}/staging/`)}), query(${JSON.stringify(`${base}/public/`)})]));`,
+    ],
+    { cwd: repoRoot, timeout: 15_000 },
+  );
+  assert.deepEqual(JSON.parse(stdout), [true, false]);
+  assert.deepEqual([...new Set(requests.map((url) => url.split('/')[1]))], ['staging', 'public']);
+});
+
+test('promotion preflight authenticates GitHub Packages without adding scope routing to the tagged validator', () => {
+  const workflow = fs.readFileSync(new URL('../../.github/workflows/release.yml', import.meta.url), 'utf8');
+  const preflight = workflow.split('\n  aws-smoke:')[0];
+  assert.match(preflight, /npm config set \/\/npm\.pkg\.github\.com\/:_authToken/);
+  assert.doesNotMatch(preflight, /npm config set\s+@idenstra:registry\b/);
 });
 
 test('validateReleaseState passes for a releasable validate-mode repository state', async () => {
